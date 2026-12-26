@@ -40,7 +40,7 @@
 
   <div class="grid grid-cols-4 gap-2">
     {#each RATINGS as v, i (v)}
-      {@const active = current?.priority === v}
+      {const active = $derived(current?.priority === v)}
       <button
         class="group flex flex-col items-center gap-1 rounded-2xl border-2 px-1 py-2.5 text-xs font-semibold transition hover:-translate-y-0.5 hover:shadow-lg active:scale-95"
         style="border-color:{color(v)};{active ? `background:${color(v)};color:white` : `color:${color(v)}`}"

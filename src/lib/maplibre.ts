@@ -1,7 +1,7 @@
 import * as maplibregl from 'maplibre-gl';
 import type { RequestTransformFunction } from 'maplibre-gl';
 import { loadMapResource } from './mapCache';
-// MapLibre v6 ships its worker as a separate ES module; let Vite bundle it (with its shared chunk)
+// MapLibre v6 ships its worker as a separate ES module; let Vite bundle it
 // and hand MapLibre the resulting URL. Works in dev and in the static build.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 

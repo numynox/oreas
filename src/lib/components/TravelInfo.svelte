@@ -63,7 +63,7 @@
 
 {#if pos && details}
   <div
-    use:portal
+    {@attach portal}
     data-travel-popup
     role="dialog"
     aria-label="Travel details"

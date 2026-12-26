@@ -40,7 +40,7 @@
 
 <div bind:this={listEl} class="space-y-1.5">
   {#each sorted as a (a.id)}
-    {@const active = a.id === app.selectedId}
+    {const active = $derived(a.id === app.selectedId)}
     <button
       data-id={a.id}
       animate:flip={{ duration: 250 }}
@@ -76,7 +76,7 @@
             <span class="rounded-md bg-slate-500/10 px-1.5 py-px text-[10px] font-medium">{a.status}</span>
           {/if}
           {#if app.scheduled.get(a.id)?.length}
-            {@const d = app.scheduled.get(a.id)![0]}
+            {const d = $derived(app.scheduled.get(a.id)![0])}
             <span class="rounded-md bg-violet-500/12 px-1.5 py-px text-[10px] font-medium text-violet-700 dark:text-violet-300">
               Day {app.dayNumber(d)}
             </span>

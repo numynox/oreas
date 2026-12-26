@@ -85,7 +85,7 @@
         class="flex items-center gap-x-1 {mobile ? 'no-scrollbar -mx-4 overflow-x-auto px-4' : 'flex-wrap gap-y-1.5'}"
       >
         {#each tripStays as s, i (s.firstDayId)}
-          {@const active = !!app.activeDayId && s.dayIds.includes(app.activeDayId)}
+          {const active = $derived(!!app.activeDayId && s.dayIds.includes(app.activeDayId))}
           {#if i > 0}<span class="text-muted shrink-0 text-xs">→</span>{/if}
           <button
             data-active={active}
@@ -117,7 +117,7 @@
           onclick={() => app.stepDay(1)}><ChevronDown class="size-4" /></button
         >
         {#if activeDay}
-          {@const f = formatDay(activeDay.date)}
+          {const f = $derived(formatDay(activeDay.date))}
           <span class="font-semibold">Day {app.dayNumber(activeDay)}</span>
           {#if activeDay.id === app.todayDayId}<span class="rounded-full bg-emerald-500 px-1.5 text-[10px] font-bold text-white">Today</span>{/if}
           {#if f}<span class="text-muted">{f.weekday} {f.date}{activeDay.city ? ` · ${activeDay.city}` : ''}</span>{/if}
@@ -154,7 +154,7 @@
     <!-- Bottom padding lets the last day scroll to the top. -->
     <div class="space-y-1 px-2 pb-[40vh]">
       {#each days as d, i (d.id)}
-        {@const gap = gapBefore(i)}
+        {const gap = $derived(gapBefore(i))}
         {#if gap > 0}
           <div class="text-muted pl-[4.25rem] text-xs italic">
             {gap} unplanned day{gap > 1 ? 's' : ''}

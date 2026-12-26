@@ -58,13 +58,13 @@
     <div class="space-y-2.5" transition:slide={{ duration: 180 }}>
       {#each visible as facet (facet.key)}
         <!-- Options without matches stay visible (dimmed) but move to the end. -->
-        {@const all = [...app.facets[facet.key].filter((o) => o.count > 0), ...app.facets[facet.key].filter((o) => o.count === 0)]}
-        {@const shown = expanded[facet.key] ? all : all.filter((o, i) => i < LIMIT || app.selected[facet.key].includes(o.value))}
+        {const all = $derived([...app.facets[facet.key].filter((o) => o.count > 0), ...app.facets[facet.key].filter((o) => o.count === 0)])}
+        {const shown = $derived(expanded[facet.key] ? all : all.filter((o, i) => i < LIMIT || app.selected[facet.key].includes(o.value)))}
         <div>
           <div class="text-muted mb-1 text-[11px] font-medium">{facet.label}</div>
           <div class="flex flex-wrap gap-1.5">
             {#each shown as opt (opt.value)}
-              {@const on = app.selected[facet.key].includes(opt.value)}
+              {const on = $derived(app.selected[facet.key].includes(opt.value))}
               <button
                 class="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition active:scale-95 {on
                   ? 'border-transparent text-white shadow-sm'

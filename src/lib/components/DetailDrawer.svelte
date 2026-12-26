@@ -149,7 +149,7 @@
         <div class="text-muted mb-1.5 text-xs font-semibold tracking-wide uppercase">In the itinerary</div>
         <div class="flex flex-wrap gap-1.5">
           {#each scheduledOn as d (d.id)}
-            {@const f = formatDay(d.date)}
+            {const f = $derived(formatDay(d.date))}
             <button
               class="flex items-center gap-1.5 rounded-full bg-violet-500/12 px-2.5 py-1 text-xs font-medium text-violet-700 transition hover:bg-violet-500/20 dark:text-violet-300"
               onclick={() => app.showDay(d.id)}

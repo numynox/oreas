@@ -144,8 +144,8 @@
     {#if table}
       <div class="grid gap-x-4 gap-y-3 sm:grid-cols-2">
         {#each defs as def (def.key)}
-          {@const options = compatibleFields(def, table)}
-          {@const value = draft.fields[def.key]}
+          {const options = $derived(compatibleFields(def, table))}
+          {const value = $derived(draft.fields[def.key])}
           <label class="block space-y-1">
             <span class="flex items-center gap-1.5 text-sm font-medium">
               {def.label}

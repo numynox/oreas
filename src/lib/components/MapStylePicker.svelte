@@ -40,7 +40,7 @@
       <div class="text-muted px-2 pt-1 pb-2 text-[10px] font-semibold tracking-wide uppercase">Map style</div>
       <div class="grid grid-cols-2 gap-1.5">
         {#each MAP_STYLES as s (s.id)}
-          {@const active = s.id === app.mapStyle}
+          {const active = $derived(s.id === app.mapStyle)}
           <button
             class="group flex flex-col gap-1.5 rounded-2xl p-1.5 text-left transition {active
               ? 'bg-violet-500/15 ring-2 ring-violet-500/70'
