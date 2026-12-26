@@ -17,6 +17,15 @@ server {
     # Airtable proxy. The key comes from the container env and is added here,
     # so it never reaches the browser.
     location /api/airtable/ {
+        # Without a key there is no proxy (direct mode).
+        set $oreas_key "${AIRTABLE_API_KEY}";
+        if ($oreas_key = "") {
+            return 404;
+        }
+        # Only for the app itself: no other website, also not another app on the same domain.
+        if ($http_sec_fetch_site ~ "^(cross-site|same-site)$") {
+            return 403;
+        }
         if ($oreas_airtable_allowed = 0) {
             return 405;
         }
@@ -26,11 +35,16 @@ server {
         rewrite ^/api/airtable/(.*)$ /$1 break;
         proxy_pass $airtable;
         proxy_ssl_server_name on;
+        proxy_ssl_name api.airtable.com;
+        proxy_ssl_verify on;
+        proxy_ssl_verify_depth 3;
+        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
         proxy_set_header Host api.airtable.com;
         proxy_set_header Authorization "Bearer ${AIRTABLE_API_KEY}";
         proxy_set_header Cookie "";
         proxy_set_header X-Forwarded-For "";
         proxy_hide_header Set-Cookie;
+        proxy_hide_header Access-Control-Allow-Origin;
         add_header Cache-Control "no-store" always;
     }
 

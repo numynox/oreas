@@ -318,7 +318,7 @@ class AppState {
     });
     window.addEventListener('online', () => {
       this.online = true;
-      void this.flushWrites();
+      if (!this.syncing) void this.flushWrites();
     });
     window.addEventListener('offline', () => (this.online = false));
 
@@ -374,6 +374,7 @@ class AppState {
     this.syncing = true;
     try {
       const schema = await fetchSchema(cfg);
+      if (this.config !== cfg) return; // other settings meanwhile: `finally` syncs those
       const table = resolveTable(schema, TABLE_NAMES.activities, this.mapping.tableId);
       if (!table) {
         this.cache = { fetchedAt: Date.now(), schema, tableId: '', records: [] };
@@ -383,11 +384,6 @@ class AppState {
       }
       await this.flushWrites();
       const records = await fetchAllRecords(cfg, table.id);
-      // Keep local edits that could not be sent yet.
-      for (const w of this.pending) {
-        const rec = records.find((r) => r.id === w.recordId);
-        if (rec) rec.fields[w.fieldId] = w.value;
-      }
       const entry: CacheEntry = { fetchedAt: Date.now(), schema, tableId: table.id, records };
       // The itinerary table is optional – failures here must not break the activity sync.
       const dayTable = resolveTable(schema, TABLE_NAMES.itinerary, this.itineraryMapping.tableId);
@@ -398,6 +394,12 @@ class AppState {
           this.toast('error', `Itinerary could not be loaded: ${e instanceof Error ? e.message : e}`);
         }
       }
+      if (this.config !== cfg) return;
+      // Keep local edits that are not sent yet, also those made during this sync.
+      for (const w of this.pending) {
+        const rec = records.find((r) => r.id === w.recordId);
+        if (rec) rec.fields[w.fieldId] = w.value;
+      }
       this.cache = entry;
       this.imagesExpired = false;
       if (!saveCache(cfg.baseId, entry)) this.toast('error', 'Could not store data in localStorage (quota?).');
@@ -405,9 +407,12 @@ class AppState {
       this.afterLoad();
       void this.cacheThumbnails();
     } catch (e) {
+      if (this.config !== cfg) return;
       this.toast('error', e instanceof Error ? e.message : String(e), { label: 'Settings', run: () => (this.showSettings = true) }, 10000);
     } finally {
       this.syncing = false;
+      if (this.config !== cfg) void this.sync();
+      else void this.flushWrites();
     }
   }
 
@@ -477,10 +482,10 @@ class AppState {
     this.persistCache();
     this.pending = [...this.pending.filter((w) => !(w.recordId === activityId && w.fieldId === field.id)), { recordId: activityId, fieldId: field.id, value }];
     this.persistPending();
-    void this.flushWrites();
+    if (!this.syncing) void this.flushWrites(); // a running sync sends it when it is done
   }
 
-  /** Send queued writes to Airtable one by one. Stops (keeps the queue) when offline. */
+  /** Send queued writes to Airtable one by one. Stops (keeps the queue) when Airtable cannot be reached. */
   async flushWrites() {
     const cfg = this.config;
     const tableId = this.cache?.tableId;
@@ -488,20 +493,26 @@ class AppState {
     this.flushing = true;
     let rejected = false;
     try {
-      while (this.pending.length) {
+      while (this.pending.length && this.config === cfg) {
         const w = this.pending[0];
+        let updated: AirtableRecord | undefined;
         try {
-          const updated: AirtableRecord = await updateRecord(cfg, tableId, w.recordId, { [w.fieldId]: w.value });
-          const rec = this.cache?.records.find((r) => r.id === w.recordId);
-          if (rec) rec.fields = updated.fields;
-          this.persistCache();
+          updated = await updateRecord(cfg, tableId, w.recordId, { [w.fieldId]: w.value });
         } catch (e) {
-          if (e instanceof AirtableError && e.status === undefined) break; // network → retry later
+          // Network, rate limit, or Airtable / the proxy is down → retry later.
+          if (e instanceof AirtableError && (e.status === undefined || e.status === 429 || e.status >= 500)) break;
           this.toast('error', `Could not save to Airtable: ${e instanceof Error ? e.message : e}`, undefined, 10000);
           rejected = true;
         }
-        this.pending = this.pending.slice(1);
+        // The field may have been changed again meanwhile: then the newer write stays in the queue.
+        this.pending = this.pending.filter((p) => p !== w);
         this.persistPending();
+        const rec = updated && this.cache?.records.find((r) => r.id === w.recordId);
+        if (updated && rec) {
+          rec.fields = updated.fields;
+          for (const p of this.pending) if (p.recordId === w.recordId) rec.fields[p.fieldId] = p.value;
+          this.persistCache();
+        }
       }
     } finally {
       this.flushing = false;

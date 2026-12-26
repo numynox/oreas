@@ -13,7 +13,7 @@ Everything it uses is free: [Svelte 5](https://svelte.dev), [Vite](https://vite.
 - **Itinerary**: switch between **Explore** and **Itinerary** at the top of the panel (bookmarkable as `#itinerary`). The itinerary lists the trip day by day from the `Itinerary` table: date, day title, overnight city and accommodation, the travel leg (short label; the full travel details open in a popup), and the linked activities. Notes and photo spots are collapsed per day and expand on click. The overview on top (date range and all overnight stops) stays in place while the day list scrolls. Select a day by clicking it, with the overnight-stop chips, or step through the days with ↑/↓ (Esc shows the whole trip). The map then frames all of that day's activities plus last night's and tonight's stop, and draws the trip line through all overnight stops.
 - **Details**: an image carousel with a fullscreen lightbox, duration, cost, booking flag, notes, the website and a Google Maps link.
 - **Budget**: costs come from the `Cost (EUR)` rollup of the `Budget` table, on both activities and itinerary days. A cost is only shown when budget items are linked (an empty rollup is 0, which would otherwise read as "Free"). The itinerary shows each day's cost and the sum over all days.
-- **Read-only mode and share links**: Settings takes a write token, a read-only token, or both. With only the read-only token, rating and creating columns are disabled. **Settings → Share read-only link** encrypts the base ID and the read-only token with a password (PBKDF2 + AES-GCM) into a link (`…/#share=…`). The recipient opens it, enters the password, and Oreas stores the token in their browser, syncs and opens the map. The fragment is never sent to the server. To revoke access, delete the read-only token in Airtable.
+- **Read-only mode and share links**: Settings takes a write token, a read-only token, or both. With only the read-only token, rating and creating columns are disabled. **Settings → Share read-only link** encrypts the base ID and the read-only token with a password (PBKDF2 + AES-GCM) into a link (`…/#share=…`). The recipient opens it, enters the password, and Oreas stores the token in their browser, syncs and opens the map. The fragment is never sent to the server. To revoke access, delete the read-only token in Airtable. Recipients must be able to reach the address the link was created on.
 - **Unplaced activities**: records without Latitude/Longitude still appear in the list with an "Unplaced" badge.
 - **Offline-friendly cache**: data is stored in `localStorage`. It syncs automatically when the cache is more than 24 h old, or when you press sync.
 - **Offline images**: after each sync, the large thumbnail of every image is saved to IndexedDB in the background. Full-size images are saved when you first open them in the fullscreen viewer, or when you download them in Settings.
@@ -40,10 +40,10 @@ The API key is never shipped in the JavaScript bundle.
 | | Where the key lives | How the browser reaches Airtable |
 |---|---|---|
 | Local dev | `.env` (git-ignored) | Vite dev proxy `/api/airtable` adds the key on the server |
-| Raspberry Pi (Docker) | Stack environment / `.env` | nginx proxy `/api/airtable` (GET, single-record PATCH, creating tables/fields) adds the key on the server |
+| Docker (Raspberry Pi, Vesta) | Stack environment / `.env` / Vesta settings | nginx proxy `/api/airtable` (GET, single-record PATCH, creating tables/fields) adds the key on the server |
 | GitHub Pages | Entered in **Settings** (or opened from a share link) and kept in that browser's `localStorage` | Directly to `api.airtable.com` |
 
-In proxy mode the server provides a public `/config.json` containing the base ID, but never the key. If that file is missing, as on GitHub Pages, the app switches to direct mode. Tokens entered in Settings (or from a share link) take precedence over the proxy.
+In proxy mode the server provides a public `/config.json` containing the base ID, but never the key. If that file is missing, as on GitHub Pages or in a container without a key, the app switches to direct mode. Tokens entered in Settings (or from a share link) take precedence over the proxy.
 
 ### 1. Local
 
@@ -65,6 +65,8 @@ AIRTABLE_BASE_ID=app...your_base_id...
 OREAS_PORT=8080                      # optional host port
 ```
 
+All of them are optional. Without `AIRTABLE_API_KEY` there is no proxy, and each user enters a token in Settings, as on GitHub Pages.
+
 **Plain Docker Compose**:
 
 ```bash
@@ -72,11 +74,24 @@ cp .env.example .env   # fill in the key and base ID
 docker compose up -d --build
 ```
 
-The app is served at `http://<pi>:8080`. The proxy accepts only `GET` requests, `PATCH` of a single record (ratings) and `POST` to create tables or fields (field mapping), and the key exists only in the container's nginx config, never in the web bundle.
+The app is served at `http://<pi>:8080`. The proxy accepts only `GET` requests, `PATCH` of a single record (ratings) and `POST` to create tables or fields (field mapping), and the key exists only in the container's nginx config, never in the web bundle. It checks Airtable's certificate and refuses requests from other websites (browsers mark these only over `https` or on `localhost`).
 
-### 3. GitHub Pages
+There is no sign-in: with a key, everyone who can open the address can read and change what the token allows. Keep it in your home network, and limit the token to the one base.
 
-The workflow `.github/workflows/pages.yml` builds and deploys the app. It is currently manual-only (**Actions → Deploy to GitHub Pages → Run workflow**); add a `push` trigger to deploy on every push.
+Offline start, installing the app and share links need `https` (or `localhost`).
+
+### 3. Vesta
+
+[Vesta](https://github.com/numynox/vesta) builds the app from this repository and serves it with `https`, at home and over VPN:
+
+1. **Apps → Add app → From GitHub** with the address of this repository, as a **private** app. Never make it public while it has a key.
+2. Enter `AIRTABLE_API_KEY=…` and `AIRTABLE_BASE_ID=…` under **Settings**, file `server/oreas.env`. Vesta restarts the app with them.
+
+The app keeps no data on the server, so Vesta has nothing to back up but these settings. The trip itself is only in Airtable.
+
+### 4. GitHub Pages
+
+The workflow `.github/workflows/pages.yml` builds and deploys the app. It runs on every push to `main`, or by hand (**Actions → Deploy to GitHub Pages → Run workflow**). Create share links there, not at a private address: a link contains the address it was created on.
 
 ## Development
 

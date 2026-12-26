@@ -51,6 +51,9 @@ export type MappingKind = 'activities' | 'itinerary';
  */
 export const TABLE_NAMES: Record<MappingKind, string> = { activities: 'Activities', itinerary: 'Itinerary' };
 
+/** "Intentionally not used" in the Field mapping dialog; also stored as table ID for "no itinerary". */
+export const NONE = '__none__';
+
 /** Name of the table that holds budget items (only needed to create Budget link columns). */
 export const BUDGET_TABLE = 'Budget';
 
@@ -211,6 +214,7 @@ export interface ResolvedMapping<K extends string = FieldKey> {
 }
 
 export function resolveTable(schema: AirtableSchema, tableSetting: string, storedId?: string): AirtableTable | null {
+  if (storedId === NONE) return null;
   const byId = (id?: string) => (id ? schema.tables.find((t) => t.id === id) : undefined);
   const wanted = tableSetting.trim().toLowerCase();
   return (

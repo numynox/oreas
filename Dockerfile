@@ -15,5 +15,6 @@ COPY docker/40-oreas-config.sh /docker-entrypoint.d/40-oreas-config.sh
 RUN chmod +x /docker-entrypoint.d/40-oreas-config.sh
 COPY --from=build /app/dist /usr/share/nginx/html
 # Only substitute our own variables in the template (keeps nginx's $vars intact).
-ENV NGINX_ENVSUBST_FILTER="^AIRTABLE_"
+# The empty values let the container start without a key (direct mode).
+ENV NGINX_ENVSUBST_FILTER="^AIRTABLE_" AIRTABLE_API_KEY="" AIRTABLE_BASE_ID=""
 EXPOSE 80

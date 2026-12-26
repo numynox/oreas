@@ -5,7 +5,7 @@
  *
  * - App shell: precached on install, served cache-first; navigations are network-first with the
  *   cached index.html as offline fallback.
- * - /config.json: network-first, so proxy mode still works offline.
+ * - /config.json: stored on install, then network-first, so proxy mode still works offline.
  * - OpenFreeMap: style/TileJSON network-first; tiles, glyphs and sprites cache-first ("cache as you go").
  *   Vector tile URLs contain a weekly build version, which is stripped from the cache key so tiles
  *   cached from an older build keep working.
@@ -34,6 +34,11 @@ sw.addEventListener('install', (event) => {
     caches
       .open(SHELL)
       .then((c) => c.addAll(PRECACHE.map((p) => new Request(new URL(p, sw.registration.scope), { cache: 'reload' }))))
+      // Missing in direct mode. The page read it before this worker was active, so store it here for the first offline start.
+      .then(() => {
+        const config = new URL('config.json', sw.registration.scope).href;
+        return fetch(config, { cache: 'no-store' }).then((res) => put(DATA, config, res)).catch(() => undefined);
+      })
       .then(() => sw.skipWaiting()),
   );
 });
@@ -78,14 +83,14 @@ async function cacheFirst(event, cacheName, key) {
 }
 
 async function networkFirst(event, cacheName, key) {
+  const request = fetch(event.request);
   try {
-    const res = await Promise.race([fetch(event.request), timeout(NETWORK_TIMEOUT)]);
+    const res = await Promise.race([request, timeout(NETWORK_TIMEOUT)]);
+    if (res.status >= 500) throw new Error('server error'); // e.g. the server is just restarting the app
     if (res.ok) event.waitUntil(put(cacheName, key, res.clone()).catch(() => undefined));
     return res;
-  } catch (e) {
-    const hit = await caches.match(key, { cacheName });
-    if (hit) return hit;
-    throw e;
+  } catch {
+    return (await caches.match(key, { cacheName })) ?? request; // nothing stored: wait for the slow answer
   }
 }
 

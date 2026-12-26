@@ -34,8 +34,12 @@ export async function installAirtableMock(context, fixture = loadFixture()) {
     const table = Object.keys(fixture.records).find((id) => path.endsWith(`/${id}`));
     if (table && route.request().method() === 'GET') return route.fulfill({ json: { records: fixture.records[table] } });
     if (table) return route.fulfill({ json: {} });
-    // Single-record PATCH (ratings): echo an empty success.
-    if (route.request().method() === 'PATCH') return route.fulfill({ json: { id: path.split('/').pop(), fields: {} } });
+    // Single-record PATCH (ratings): change the record and answer with all its fields, like Airtable.
+    const record = Object.values(fixture.records).flat().find((r) => path.endsWith(`/${r.id}`));
+    if (record && route.request().method() === 'PATCH') {
+      Object.assign(record.fields, route.request().postDataJSON().fields);
+      return route.fulfill({ json: record });
+    }
     return route.fulfill({ status: 404, json: { error: 'NOT_FOUND' } });
   });
   await context.route(/dl\.airtable\.test/, (route) =>

@@ -1,5 +1,6 @@
 import { tick, untrack } from 'svelte';
 import { scrollToDay } from './airtable/itinerary';
+import { shareUrl } from './share';
 import { app, type Mode } from './state.svelte';
 
 /**
@@ -50,7 +51,9 @@ function keyOf(s: Screen): string {
 }
 
 const entry = (i: number, screen: Screen): Entry => ({ oreas: 1, i, screen: JSON.parse(JSON.stringify(screen)) as Screen });
-const urlOf = (s: Screen) => (s.mode === 'itinerary' ? '#itinerary' : location.pathname + location.search);
+/** A share link stays in the address until it is unlocked or closed, so a reload asks for its password again. */
+const urlOf = (s: Screen) =>
+  app.shareToken ? shareUrl(app.shareToken) : s.mode === 'itinerary' ? '#itinerary' : location.pathname + location.search;
 const isEntry = (v: unknown): v is Entry => !!v && typeof v === 'object' && (v as Entry).oreas === 1;
 
 function restore(s: Screen) {

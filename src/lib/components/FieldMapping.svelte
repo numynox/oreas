@@ -1,8 +1,8 @@
 <script lang="ts">
   import { CircleAlert, Check, LoaderCircle, Plus } from '@lucide/svelte';
   import { app } from '../state.svelte';
-  import { DEFS, TABLE_NAMES, compatibleFields, resolveMapping, type FieldDef, type MappingKind } from '../airtable/fields';
-  import { NONE, describe, execute, plan, type Draft, type Drafts } from '../airtable/create';
+  import { DEFS, NONE, TABLE_NAMES, compatibleFields, resolveMapping, type FieldDef, type MappingKind } from '../airtable/fields';
+  import { describe, execute, plan, type Draft, type Drafts } from '../airtable/create';
   import Modal from './Modal.svelte';
 
   // Reactive, so newly created tables/columns appear in the dropdowns after the re-sync.
@@ -15,17 +15,18 @@
    */
   function initial(k: MappingKind): Draft {
     const r = k === 'activities' ? app.resolved : app.resolvedDays;
-    const stored = (k === 'activities' ? app.mapping : app.itineraryMapping).fields as Record<string, string | null | undefined>;
+    const mapping = k === 'activities' ? app.mapping : app.itineraryMapping;
+    const stored = mapping.fields as Record<string, string | null | undefined>;
     const fields = (r?.fields ?? {}) as Record<string, { id: string } | undefined>;
     return {
-      tableId: r?.table?.id ?? '',
+      tableId: r?.table?.id ?? (mapping.tableId === NONE ? NONE : ''),
       fields: Object.fromEntries((DEFS[k] as FieldDef<string>[]).map((d) => [d.key, fields[d.key]?.id ?? (stored[d.key] === null ? NONE : '')])),
     };
   }
   let drafts = $state<Drafts>({ activities: initial('activities'), itinerary: initial('itinerary') });
   const meta = {
     activities: { missingTable: !app.resolved?.table, unresolved: (app.resolved?.unresolved ?? []).map((d) => d.defaultName) },
-    itinerary: { missingTable: !app.resolvedDays?.table, unresolved: (app.resolvedDays?.unresolved ?? []).map((d) => d.defaultName) },
+    itinerary: { missingTable: !app.resolvedDays?.table && app.itineraryMapping.tableId !== NONE, unresolved: (app.resolvedDays?.unresolved ?? []).map((d) => d.defaultName) },
   };
 
   const draft = $derived(drafts[kind]);
@@ -57,7 +58,7 @@
       );
     // Set both mappings before the (async) sync that the first call may start.
     if (isId(d.activities.tableId)) app.setMapping({ tableId: d.activities.tableId, fields: toStored('activities') });
-    if (isId(d.itinerary.tableId)) app.setItineraryMapping({ tableId: d.itinerary.tableId, fields: toStored('itinerary') });
+    if (d.itinerary.tableId) app.setItineraryMapping({ tableId: d.itinerary.tableId, fields: toStored('itinerary') });
   }
 
   async function createMissing() {

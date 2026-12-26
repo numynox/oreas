@@ -1,6 +1,6 @@
 import { createField, createTable, type FieldSpec } from './client';
 import type { AppConfig } from './config';
-import { BUDGET_TABLE, DEFS, TABLE_NAMES, type FieldDef, type MappingKind } from './fields';
+import { BUDGET_TABLE, DEFS, NONE, TABLE_NAMES, type FieldDef, type MappingKind } from './fields';
 import type { AirtableSchema } from './types';
 
 /**
@@ -10,8 +10,6 @@ import type { AirtableSchema } from './types';
  * Draft values: a field ID, `''` (= missing → create it) or `NONE` (= intentionally not used).
  * A table draft of `''` means the table is missing and is created with all its columns.
  */
-export const NONE = '__none__';
-
 export interface Draft {
   tableId: string;
   fields: Record<string, string>;

@@ -98,7 +98,11 @@
 
   <!-- Unresolved-columns banner -->
   {#if app.resolved?.unresolved.length && !app.showMapping}
-    <div class="absolute z-20 {mobile ? 'top-[108px] left-3 right-3' : 'top-[68px] left-[410px]'}" transition:fly={{ y: -10 }}>
+    <div
+      class="absolute z-20 {mobile ? 'left-3 right-3' : 'top-[68px]'}"
+      style={mobile ? `top:${topBarH + 20}px` : `left:${sideW + 26}px;${SIDE_ANIM}`}
+      transition:fly={{ y: -10 }}
+    >
       <button
         class="glass flex items-center gap-2 rounded-2xl px-3.5 py-2 text-sm text-amber-700 dark:text-amber-300"
         onclick={() => (app.showMapping = true)}
